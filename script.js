@@ -14,28 +14,52 @@ if (toggle && nav) {
 }
 document.getElementById("year").textContent = new Date().getFullYear();
 
-// Customer enquiry: prepare a pre-filled email; nothing is stored on this static site.
+// Website enquiries are stored directly in the private EcoPack CRM database.
 const requestForm = document.getElementById("request-form");
 if (requestForm) {
-  requestForm.addEventListener("submit", (event) => {
+  requestForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!requestForm.reportValidity()) return;
-    const formData = new FormData(requestForm);
-    const lines = [];
-    for (const [key, value] of formData.entries()) {
-      lines.push(key + ": " + (String(value).trim() || "Not provided"));
+    const submitButton = requestForm.querySelector('button[type="submit"]');
+    const note = requestForm.querySelector(".form-note");
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending request…";
+    const value = (name) => {
+      const field = requestForm.querySelector('[name="' + name + '"]');
+      return field ? field.value.trim() : "";
+    };
+    const payload = {
+      name: value("Name"),
+      email: value("Email"),
+      business_name: value("Business / brand") || null,
+      product: value("Product"),
+      packaging_type: value("Packaging type") || null,
+      approximate_size: value("Approximate size") || null,
+      estimated_quantity: value("Estimated quantity") || null,
+      budget_range: value("Budget range") || null,
+      details: value("Additional details") || null,
+      source: "website",
+      status: "new"
+    };
+    try {
+      const response = await fetch("https://lyiewqmjswipjufddogi.supabase.co/rest/v1/leads", {
+        method: "POST",
+        headers: {
+          "apikey": "sb_publishable_euEeAiFWSuNQl0-cC8ItNw_VKqeAiVT",
+          "Authorization": "Bearer sb_publishable_euEeAiFWSuNQl0-cC8ItNw_VKqeAiVT",
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error("Request could not be saved. Please email soekhubzone@gmail.com directly.");
+      requestForm.reset();
+      if (note) note.textContent = "Thank you. Your enquiry has been submitted to EcoPack Studio.";
+      submitButton.textContent = "Request submitted ✓";
+    } catch (error) {
+      if (note) note.textContent = error.message;
+      submitButton.disabled = false;
+      submitButton.textContent = "Try again";
     }
-    const subject = "EcoPack Studio packaging enquiry";
-    const body = [
-      "Hello EcoPack Studio,",
-      "",
-      "I would like to discuss a packaging enquiry.",
-      "",
-      ...lines,
-      "",
-      "Thank you."
-    ].join("\n");
-    const mailto = "mailto:soekhubzone@gmail.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-    window.location.href = mailto;
   });
 }
