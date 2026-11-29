@@ -13,3 +13,29 @@ if (toggle && nav) {
   }));
 }
 document.getElementById("year").textContent = new Date().getFullYear();
+
+// Customer enquiry: prepare a pre-filled email; nothing is stored on this static site.
+const requestForm = document.getElementById("request-form");
+if (requestForm) {
+  requestForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!requestForm.reportValidity()) return;
+    const formData = new FormData(requestForm);
+    const lines = [];
+    for (const [key, value] of formData.entries()) {
+      lines.push(key + ": " + (String(value).trim() || "Not provided"));
+    }
+    const subject = "EcoPack Studio packaging enquiry";
+    const body = [
+      "Hello EcoPack Studio,",
+      "",
+      "I would like to discuss a packaging enquiry.",
+      "",
+      ...lines,
+      "",
+      "Thank you."
+    ].join("\n");
+    const mailto = "mailto:soekhubzone@gmail.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    window.location.href = mailto;
+  });
+}
